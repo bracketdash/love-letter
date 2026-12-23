@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Love Letter Helper</title>
+    <meta name="description" content="Count cards in Love Letter: log each turn to see the odds for everyone's hand, the best Guard guess and which card to play, with any deck you like." />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@1/playset.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <script>try { document.documentElement.dataset.psTheme = localStorage.getItem("ps-theme") || "auto"; } catch (e) { document.documentElement.dataset.psTheme = "auto"; }</script>
+    <meta name="theme-color" content="#28343f" />
+  </head>
+  <body>
+    <main class="ps-app">
+      <header class="ps-header">
+        <h1>Love Letter Helper</h1>
+        <div class="ps-header__tools">
+          <ps-help>
+            <h2>How to play Love Letter</h2>
+            <p>Love Letter is a quick card game for two to six players. Knock out the others, or hold the highest card when the pile runs out.</p>
+            <h3>Starting a round</h3>
+            <p>Shuffle, set one card aside face down, and deal one to each player. With two players, set three more aside face up.</p>
+            <h3>A turn</h3>
+            <p>Draw a card, then play one of your two cards and do what it says. You're protected from other players' cards after a Handmaid, until your next turn.</p>
+            <h3>The cards</h3>
+            <ul>
+              <li><b>Guard:</b> name a player and a card other than the Guard. If they have it, they're out.</li>
+              <li><b>Priest:</b> look at someone's hand.</li>
+              <li><b>Baron:</b> compare hands with someone. The lower card is out.</li>
+              <li><b>Handmaid:</b> nobody can pick you until your next turn.</li>
+              <li><b>Prince:</b> pick anyone, even yourself, to discard their hand and draw again.</li>
+              <li><b>Chancellor:</b> draw two more cards, keep one of the three, and put the others at the bottom of the pile.</li>
+              <li><b>King:</b> trade hands with someone.</li>
+              <li><b>Countess:</b> you must play it if your other card is a King or a Prince.</li>
+              <li><b>Princess:</b> if you play or discard it, you're out.</li>
+              <li><b>Spy:</b> at the end of the round, if only one player still in has played one, they get a bonus point.</li>
+            </ul>
+            <p>The Spy and Chancellor are only in the newer edition.</p>
+            <h3>Tips</h3>
+            <ul>
+              <li>Remember what you see. A Guard is a sure hit on someone whose card you know.</li>
+              <li>A Baron is best when your other card is high.</li>
+              <li>Someone who plays the Countess may be holding a King or a Prince.</li>
+            </ul>
+          </ps-help>
+          <ps-theme-toggle></ps-theme-toggle>
+        </div>
+      </header>
+      <div class="ps-container ps-panes">
+        <div class="ps-pane">
+          <details class="ps-details" id="deck-box">
+            <summary>Deck: <span id="deck-sum"></span></summary>
+            <div class="setup">
+              <p class="ps-hint">Untick a card to leave it out, or change how many there are. Your deck is remembered for the next round.</p>
+              <div class="deck" id="deck"></div>
+              <h2 class="ps-label" id="edition-label">Reset the deck to</h2>
+              <div class="ps-segmented ps-segmented--block" id="edition" role="group" aria-labelledby="edition-label">
+                <button type="button" data-edition="new">Newer, 21 cards</button>
+                <button type="button" data-edition="classic">Classic, 16 cards</button>
+              </div>
+            </div>
+          </details>
+          <details class="ps-details" id="setup">
+            <summary>Players and your card</summary>
+            <div class="setup">
+              <h2 class="ps-label" id="count-label">Players</h2>
+              <div class="ps-segmented ps-segmented--block" id="count" role="group" aria-labelledby="count-label"></div>
+              <p class="ps-hint">In the order they play, starting after you.</p>
+              <div class="players" id="players"></div>
+              <h2 class="ps-label" id="first-label">Who goes first</h2>
+              <div class="chips" id="first" role="group" aria-labelledby="first-label"></div>
+              <div id="face-up-box">
+                <h2 class="ps-label" id="face-up-label">Cards set aside face up <span class="count" id="face-up-count"></span></h2>
+                <div class="chips" id="face-up" role="group" aria-labelledby="face-up-label"></div>
+                <button type="button" class="ps-btn--link" id="face-up-clear">Clear them</button>
+              </div>
+              <h2 class="ps-label" id="mine-label">The card you were dealt</h2>
+              <div class="chips" id="mine" role="group" aria-labelledby="mine-label"></div>
+              <p class="ps-status is-quiet" id="problem"></p>
+              <button type="button" class="ps-btn--primary ps-btn--block" id="start">Start</button>
+            </div>
+          </details>
+
+          <div id="notebook">
+            <p class="ps-turn" id="turn" aria-live="polite"></p>
+            <div id="questions"></div>
+            <h2 class="ps-label">Turns so far <span class="count" id="log-count"></span></h2>
+            <ol class="log" id="log" reversed></ol>
+          </div>
+          <div class="tools">
+            <button type="button" id="undo">Undo</button>
+            <button type="button" id="new">New round</button>
+          </div>
+          <p class="ps-hint legend">See how it works with an <button type="button" class="ps-btn--link" id="example">example round</button>.</p>
+        </div>
+
+        <div class="ps-pane">
+          <h2 class="ps-label">What to play</h2>
+          <p class="ps-status is-quiet" id="status" aria-live="polite"></p>
+          <div id="advice">
+            <div class="plays" id="plays"></div>
+            <button type="button" class="ps-btn--link" id="more"></button>
+            <p class="ps-hint">The percentage is how often you'd win the round, from playing it out 3,000 times.</p>
+          </div>
+          <div id="results">
+            <h2 class="ps-label" id="table-label">Who has what</h2>
+            <table class="odds" id="odds" aria-labelledby="table-label"></table>
+            <p class="ps-hint" id="table-hint"></p>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/playset@1/playset.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/playset@1/plugins/utils/playset-utils.js"></script>
+    <script src="deduce.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
