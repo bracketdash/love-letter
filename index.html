@@ -89,24 +89,29 @@
           <div id="notebook">
             <p class="ps-turn" id="turn" aria-live="polite"></p>
             <div id="questions"></div>
-            <h2 class="ps-label">Turns so far <span class="count" id="log-count"></span></h2>
-            <ol class="log" id="log" reversed></ol>
           </div>
+          <div id="play-box">
+            <h2 class="ps-label">What to play</h2>
+            <p class="ps-status is-quiet" id="status" aria-live="polite"></p>
+            <div id="advice">
+              <div class="plays" id="plays"></div>
+              <button type="button" class="ps-btn--link" id="more"></button>
+              <p class="ps-hint">The percentage is how often you'd win the round, from playing it out 3,000 times.</p>
+            </div>
+          </div>
+          <p class="ps-hint" id="latest"></p>
           <div class="tools">
             <button type="button" id="undo">Undo</button>
             <button type="button" id="new">New round</button>
           </div>
+          <details class="ps-details" id="log-box">
+            <summary>Turns so far <span class="count" id="log-count"></span></summary>
+            <ol class="log" id="log" reversed></ol>
+          </details>
           <p class="ps-hint legend">See how it works with an <button type="button" class="ps-btn--link" id="example">example round</button>.</p>
         </div>
 
         <div class="ps-pane">
-          <h2 class="ps-label">What to play</h2>
-          <p class="ps-status is-quiet" id="status" aria-live="polite"></p>
-          <div id="advice">
-            <div class="plays" id="plays"></div>
-            <button type="button" class="ps-btn--link" id="more"></button>
-            <p class="ps-hint">The percentage is how often you'd win the round, from playing it out 3,000 times.</p>
-          </div>
           <div id="results">
             <h2 class="ps-label" id="table-label">Who has what</h2>
             <table class="odds" id="odds" aria-labelledby="table-label"></table>

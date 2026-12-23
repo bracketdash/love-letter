@@ -81,8 +81,6 @@
   padding: 7px 4px;
 }
 
-.log .empty { color: var(--ps-muted); }
-
 .log li.is-bad {
   background: var(--ps-danger-soft);
   border-radius: var(--ps-radius-sm);
@@ -92,8 +90,11 @@
   display: grid;
   gap: var(--ps-space-2);
   grid-template-columns: 1fr 1fr;
-  margin-top: var(--ps-space-4);
+  margin-top: var(--ps-space-3);
 }
+
+#latest { margin: var(--ps-space-4) 0 0; }
+#latest:empty { display: none; }
 
 .legend {
   margin: var(--ps-space-3) 0;
@@ -131,6 +132,7 @@
 }
 
 #more { margin: var(--ps-space-2) 0; }
+#play-box { margin-top: var(--ps-space-5); }
 #results { margin-top: var(--ps-space-5); }
 
 /* ---------- who has what ---------- */
@@ -190,5 +192,6 @@
 .odds .is-out th[scope="row"] { color: var(--ps-muted); }
 
 @media (min-width: 960px) {
-  .ps-pane > .ps-label:first-child { margin-top: 0; }
+  #results { margin-top: 0; }
+  #results > .ps-label:first-child { margin-top: 0; }
 }

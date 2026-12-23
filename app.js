@@ -221,8 +221,8 @@
   }
 
   function drawNotebook() {
-    $("notebook").hidden = !ready();
-    if (!ready()) return;
+    $("notebook").hidden = $("play-box").hidden = !ready();
+    if (!ready()) { $("latest").textContent = ""; $("log-box").hidden = true; return; }
     const { S, error } = now;
     const done = S.over || error >= 0;
     $("turn").classList.toggle("is-over", done);
@@ -244,8 +244,11 @@
       chips(el.lastChild, row.options.map((o) => ({ value: o.value, text: optionText(row.key, o.value, S.turn), on: o.value === row.answer, off: o.off })));
     });
     $("log-count").textContent = game.log.length ? `(${game.log.length})` : "";
-    const names = turnOrder();
-    $("log").innerHTML = game.log.map((e, i) => `<li class="${i === error ? "is-bad" : ""}"><b>${esc(names[i] === undefined ? "?" : who(names[i]))}</b>: ${esc(entryText(e, names[i]))}</li>`).reverse().join("") || '<li class="empty">None yet.</li>';
+    const names = turnOrder(), by = (i) => (names[i] === undefined ? "?" : who(names[i])), end = game.log.length - 1;
+    $("latest").textContent = end < 0 ? "" : `Last logged: ${by(end)}, ${entryText(game.log[end], names[end])}.`;
+    $("log-box").hidden = end < 0;
+    if (error >= 0) $("log-box").open = true;
+    $("log").innerHTML = game.log.map((e, i) => `<li class="${i === error ? "is-bad" : ""}"><b>${esc(by(i))}</b>: ${esc(entryText(e, names[i]))}</li>`).reverse().join("");
   }
 
   /** Who took each turn in the log. */
@@ -430,6 +433,8 @@
     $("setup").open = $("deck-box").open = false;
   });
 
+  // There's room for the log beside the table on a wide screen; on a phone it stays folded.
+  $("log-box").open = window.matchMedia("(min-width: 960px)").matches;
   $("setup").open = !ready();
   update();
   window.LoveLetterApp = { get game() { return game; }, get now() { return now; }, get plays() { return plays; }, get draft() { return draft; }, set: change, log: setDraft };

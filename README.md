@@ -9,7 +9,7 @@ A card counter for Love Letter: log each turn in a tap or two, and it works out 
 5. On your turn, tap the card you drew. **What to play** lists your choices, best first. Tap one to use it, or pick a card yourself.
 6. **Who has what** shows the chances for each hand, how many of each card you haven't seen, and how many are left in the pile. The bold number is the best Guard guess for that player.
 
-When a turn can't be true, it says so, and **Undo** takes back any change. **New round** keeps your deck and players. The round is saved in your browser. The **example round** link shows one a few turns in.
+Everything logged is under **Turns so far**, folded away on a phone. When a turn can't be true, it says so, and **Undo** takes back any change. **New round** keeps your deck and players. The round is saved in your browser. The **example round** link shows one a few turns in.
 
 ## How it works
 
