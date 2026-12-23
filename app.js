@@ -151,6 +151,16 @@
     change({ ...game, names: Array.from({ length: n }, (_, p) => game.names[p] || ""), log: [] });
   });
 
+  /** Do this once nothing is being pressed. Tapping something else is what ends typing a name, and a redraw in the middle of that tap would lose it. */
+  let pressing = false;
+  document.addEventListener("pointerdown", () => { pressing = true; }, true);
+  for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => { pressing = false; }, true);
+  function afterTap(job) {
+    if (!pressing) return void setTimeout(job);
+    const done = new AbortController();
+    for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => { done.abort(); setTimeout(job); }, { signal: done.signal });
+  }
+
   $("players").addEventListener("change", (e) => {
     const p = +e.target.dataset.p, names = game.names.slice();
     names[p] = e.target.value.trim();
@@ -158,10 +168,12 @@
     history.push(game);
     game = D.normalize({ ...game, names });
     save();
-    chips($("first"), game.names.map((_, q) => ({ value: q, text: who(q), on: q === game.first })));
-    drawNotebook();
-    drawResults();
     $("undo").disabled = false;
+    afterTap(() => {
+      chips($("first"), game.names.map((_, q) => ({ value: q, text: who(q), on: q === game.first })));
+      drawNotebook();
+      drawResults();
+    });
   });
 
   onChip($("first"), (p) => { if (p !== game.first) change({ ...game, first: p, log: [] }); });
@@ -360,8 +372,8 @@
       }
     }
 
-    // Cards you haven't seen, wherever they are.
-    const left = game.deck.map((n, c) => n - S.seen[c] - (S.mine === c) - (S.turn === 0 && draft.draw === c));
+    // Cards you haven't seen, wherever they are. The ones you put at the bottom of the pile yourself, you have.
+    const left = game.deck.map((n, c) => n - S.seen[c] - (S.mine === c) - (S.turn === 0 && draft.draw === c) - drawn.pile.filter((x) => x === c).length);
     const best = others.map((p) => CARDS.filter((c) => c !== D.GUARD).reduce((a, b) => (odds[p][b] >= odds[p][a] - 1e-9 ? b : a)));
     $("odds").innerHTML = `<thead><tr><td></td>${others.map((p) => `<th scope="col"><abbr title="${esc(who(p))}">${esc(short(p))}</abbr></th>`).join("")}<th scope="col" class="left">Unseen</th></tr></thead><tbody>` +
       inDeck().map((c) => `<tr class="${left[c] <= 0 ? "is-out" : ""}"><th scope="row"><span class="value">${value(c)}</span> ${name(c)}</th>` + others.map((p, k) => {
