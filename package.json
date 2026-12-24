@@ -3,7 +3,8 @@
   "private": true,
   "description": "Count cards in Love Letter: log each turn to see the odds for everyone's hand, the best Guard guess and which card to play, with any deck you like.",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "stamp": "node tools/stamp.js"
   },
   "devDependencies": {
     "playset": "^1.1.2"
