@@ -186,6 +186,7 @@
 
   $("start").addEventListener("click", () => {
     $("setup").open = $("deck-box").open = false;
+    placeSetup(false);
     focusQuestion();
   });
 
@@ -423,6 +424,21 @@
     $("undo").disabled = !history.canUndo();
   }
 
+  /* ---------- where things go ---------- */
+
+  // On a wide screen, what to play is at the top of the second column, over the table. On a
+  // phone it comes right after the questions.
+  const wide = window.matchMedia("(min-width: 960px)");
+  const placeAdvice = () => (wide.matches ? $("results").before($("play-box")) : $("notebook").after($("play-box")));
+  wide.addEventListener("change", placeAdvice);
+  placeAdvice();
+
+  /** The deck and the players come first until the round starts, then go under the log, out of the way. */
+  function placeSetup(first) {
+    if (first) $("notebook").before($("deck-box"), $("setup"));
+    else $("log-box").after($("deck-box"), $("setup"));
+  }
+
   /* ---------- everything else ---------- */
 
   $("undo").addEventListener("click", () => {
@@ -430,12 +446,14 @@
     game = D.normalize(history.undo());
     draft = {};
     update();
-    if (!ready()) $("setup").open = true;
+    if (!ready()) { $("setup").open = true; placeSetup(true); }
+    else if (game.log.length) { $("setup").open = $("deck-box").open = false; placeSetup(false); }
     if ($("undo").disabled) $("new").focus();
   });
   $("new").addEventListener("click", () => {
     change({ ...game, mine: -1, faceUp: [], log: [] });
     $("setup").open = true;
+    placeSetup(true);
     $("setup").scrollIntoView({ block: "nearest" });
   });
   $("example").addEventListener("click", () => {
@@ -443,11 +461,13 @@
     const example = D.example(), own = { ...example, edition: game.edition, deck: game.deck };
     change(D.problem(own) || D.replay(own).error >= 0 ? example : own);
     $("setup").open = $("deck-box").open = false;
+    placeSetup(false);
   });
 
   // There's room for the log beside the table on a wide screen; on a phone it stays folded.
-  $("log-box").open = window.matchMedia("(min-width: 960px)").matches;
+  $("log-box").open = wide.matches;
   $("setup").open = !ready();
+  placeSetup(!ready());
   update();
   window.LoveLetterApp = { get game() { return game; }, get now() { return now; }, get plays() { return plays; }, get draft() { return draft; }, set: change, log: setDraft };
 })();

@@ -62,6 +62,7 @@
 /* ---------- logging a turn ---------- */
 
 #turn { margin-top: var(--ps-space-4); }
+#notebook:first-child > #turn { margin-top: 0; }
 
 .question + .question { margin-top: var(--ps-space-4); }
 
@@ -191,7 +192,11 @@
 
 .odds .is-out th[scope="row"] { color: var(--ps-muted); }
 
+/* Once the round is on, the deck and the players are under the log. */
+#log-box ~ .ps-details { margin-top: var(--ps-space-2); }
+
 @media (min-width: 960px) {
-  #results { margin-top: 0; }
+  #play-box { margin-top: 0; }
+  #play-box[hidden] + #results { margin-top: 0; }
   #results > .ps-label:first-child { margin-top: 0; }
 }
