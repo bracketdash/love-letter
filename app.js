@@ -421,6 +421,7 @@
     drawSetup();
     drawNotebook();
     drawResults();
+    if (ready() && !$("setup").open && !$("deck-box").open) placeSetup(false);
     $("undo").disabled = !history.canUndo();
   }
 
