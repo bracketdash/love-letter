@@ -8,7 +8,7 @@
     <link rel="icon" href="https://bracketdash.github.io/hatchlings/images/egg.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@1/playset.css" />
     <link rel="stylesheet" href="https://bracketdash.github.io/hatchlings/plugs.css" />
-    <link rel="stylesheet" href="styles.css?v=b5ab4eb4" />
+    <link rel="stylesheet" href="styles.css?v=592362cc" />
     <script>try { document.documentElement.dataset.psTheme = localStorage.getItem("ps-theme") || "auto"; } catch (e) { document.documentElement.dataset.psTheme = "auto"; }</script>
     <meta name="theme-color" content="#28343f" />
   </head>
@@ -53,54 +53,44 @@
       </header>
       <div class="ps-container ps-panes">
         <div class="ps-pane">
+          <div id="setup">
+            <h2 class="ps-label" id="count-label">Players</h2>
+            <div class="ps-segmented ps-segmented--block" id="count" role="group" aria-labelledby="count-label"></div>
+            <h2 class="ps-label" id="first-label">Who goes first</h2>
+            <div class="ps-segmented ps-segmented--block" id="first" role="group" aria-labelledby="first-label"></div>
+            <p class="ps-hint" id="seats">P2 plays after you, then P3, and so on.</p>
+          </div>
           <details class="ps-details" id="deck-box">
             <summary>Deck: <span id="deck-sum"></span></summary>
             <div class="setup">
-              <p class="ps-hint">Untick a card to leave it out, or change how many there are. Your deck is remembered for the next round.</p>
-              <div class="deck" id="deck"></div>
-              <h2 class="ps-label" id="edition-label">Reset the deck to</h2>
-              <div class="ps-segmented ps-segmented--block" id="edition" role="group" aria-labelledby="edition-label">
+              <div class="ps-segmented ps-segmented--block" id="edition" role="group" aria-label="Edition">
                 <button type="button" data-edition="new">Newer, 21 cards</button>
                 <button type="button" data-edition="classic">Classic, 16 cards</button>
               </div>
+              <div class="deck" id="deck"></div>
             </div>
           </details>
-          <details class="ps-details" id="setup">
-            <summary>Players and your card</summary>
-            <div class="setup">
-              <h2 class="ps-label" id="count-label">Players</h2>
-              <div class="ps-segmented ps-segmented--block" id="count" role="group" aria-labelledby="count-label"></div>
-              <p class="ps-hint">In the order they play, starting after you.</p>
-              <div class="players" id="players"></div>
-              <h2 class="ps-label" id="first-label">Who goes first</h2>
-              <div class="chips" id="first" role="group" aria-labelledby="first-label"></div>
-              <div id="face-up-box">
-                <h2 class="ps-label" id="face-up-label">Cards set aside face up <span class="count" id="face-up-count"></span></h2>
-                <div class="chips" id="face-up" role="group" aria-labelledby="face-up-label"></div>
-                <button type="button" class="ps-btn--link" id="face-up-clear">Clear them</button>
-              </div>
-              <h2 class="ps-label" id="mine-label">The card you were dealt</h2>
-              <div class="chips" id="mine" role="group" aria-labelledby="mine-label"></div>
-              <p class="ps-status is-quiet" id="problem"></p>
-              <button type="button" class="ps-btn--primary ps-btn--block" id="start">Start</button>
-            </div>
-          </details>
+          <div id="deal">
+            <h2 class="ps-label" id="deal-label"></h2>
+            <div class="chips" id="cards" role="group" aria-labelledby="deal-label"></div>
+            <p class="ps-hint" id="aside"><span id="aside-text"></span> <button type="button" class="ps-btn--link" id="skip">Skip</button></p>
+            <p class="ps-status is-error" id="problem"></p>
+            <p class="ps-hint legend">New here? Try an <button type="button" class="ps-btn--link" id="example">example round</button>.</p>
+          </div>
 
           <div id="notebook">
             <p class="ps-turn" id="turn" aria-live="polite"></p>
             <div id="questions"></div>
           </div>
           <div id="play-box">
-            <h2 class="ps-label">What to play</h2>
             <p class="ps-status is-quiet" id="status" aria-live="polite"></p>
             <div id="advice">
+              <h2 class="ps-label">What to play <span class="count">and how often you'd win</span></h2>
               <div class="plays" id="plays"></div>
               <button type="button" class="ps-btn--link" id="more"></button>
-              <p class="ps-hint">The percentage is how often you'd win the round, from playing it out 3,000 times.</p>
             </div>
           </div>
-          <p class="ps-hint" id="latest"></p>
-          <div class="tools">
+          <div class="tools" id="tools">
             <button type="button" id="undo">Undo</button>
             <button type="button" id="new">New round</button>
           </div>
@@ -108,14 +98,13 @@
             <summary>Turns so far <span class="count" id="log-count"></span></summary>
             <ol class="log" id="log" reversed></ol>
           </details>
-          <p class="ps-hint legend">See how it works with an <button type="button" class="ps-btn--link" id="example">example round</button>.</p>
         </div>
 
         <div class="ps-pane">
           <div id="results">
-            <h2 class="ps-label" id="table-label">Who has what</h2>
+            <h2 class="ps-label" id="table-label">Who has what <span class="count" id="pile"></span></h2>
             <table class="odds" id="odds" aria-labelledby="table-label"></table>
-            <p class="ps-hint" id="table-hint"></p>
+            <p class="ps-hint">Chances in 100. Bold is the best Guard guess.</p>
           </div>
         </div>
       </div>
@@ -136,7 +125,7 @@
     </main>
     <script src="https://cdn.jsdelivr.net/npm/playset@1/playset.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/playset@1/plugins/utils/playset-utils.js"></script>
-    <script src="deduce.js?v=aee5b321"></script>
-    <script src="app.js?v=3451af66"></script>
+    <script src="deduce.js?v=2df79999"></script>
+    <script src="app.js?v=360e871b"></script>
   </body>
 </html>

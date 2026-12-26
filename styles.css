@@ -47,22 +47,14 @@
   min-width: 1ch;
 }
 
-.players {
-  display: grid;
-  gap: 6px;
-}
-
-.players input { width: 100%; }
-
-#face-up-box { margin-top: var(--ps-space-5); }
-#face-up-clear { margin-top: var(--ps-space-2); }
-#start { margin-top: var(--ps-space-4); }
-#deck-box { margin-bottom: var(--ps-space-2); }
+#setup > .ps-label:first-child { margin-top: 0; }
+#deck-box { margin-top: var(--ps-space-3); }
+#seats { margin-bottom: 0; }
 
 /* ---------- logging a turn ---------- */
 
 #turn { margin-top: var(--ps-space-4); }
-#notebook:first-child > #turn { margin-top: 0; }
+#setup[hidden] ~ #notebook > #turn { margin-top: 0; }
 
 .question + .question { margin-top: var(--ps-space-4); }
 
@@ -94,8 +86,8 @@
   margin-top: var(--ps-space-3);
 }
 
-#latest { margin: var(--ps-space-4) 0 0; }
-#latest:empty { display: none; }
+.tools[hidden] { display: none; }
+#undo:has(+ [hidden]) { grid-column: 1 / -1; }
 
 .legend {
   margin: var(--ps-space-3) 0;
@@ -133,7 +125,10 @@
 }
 
 #more { margin: var(--ps-space-2) 0; }
-#play-box { margin-top: var(--ps-space-5); }
+#play-box { margin-top: var(--ps-space-4); }
+
+/* The first is the best. */
+.plays button:first-child { background: var(--ps-accent-soft); border-color: var(--ps-accent-line); }
 #results { margin-top: var(--ps-space-5); }
 
 /* ---------- who has what ---------- */
@@ -192,11 +187,7 @@
 
 .odds .is-out th[scope="row"] { color: var(--ps-muted); }
 
-/* Once the round is on, the deck and the players are under the log. */
-#log-box ~ .ps-details { margin-top: var(--ps-space-2); }
-
 @media (min-width: 960px) {
   #play-box { margin-top: 0; }
-  #play-box[hidden] + #results { margin-top: 0; }
   #results > .ps-label:first-child { margin-top: 0; }
 }

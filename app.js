@@ -24,9 +24,9 @@
   const cache = {};
 
   const ready = () => !D.problem(game);
-  const who = (p) => (p === 0 ? "You" : game.names[p] || `Player ${p + 1}`);
+  const who = (p) => (p === 0 ? "You" : `P${p + 1}`);
   const whom = (p) => (p === 0 ? "you" : who(p));
-  const short = (p) => (game.names[p] ? game.names[p].slice(0, 5) : `P${p + 1}`);
+  const seats = () => Array.from({ length: game.players }, (_, p) => p);
   const value = (card) => D.EDITIONS[game.edition].values[card];
   const inDeck = () => CARDS.filter((c) => game.deck[c]);
   const total = (deck) => deck.reduce((a, b) => a + b, 0);
@@ -122,71 +122,58 @@
 
   const cardChip = (c, more) => ({ value: c, text: `${value(c)} ${name(c)}`, ...more });
 
+  let skipped = false; // don't wait for the cards set aside face up
+
+  const seatButtons = (box, list) => {
+    if (box.children.length !== list.length) box.innerHTML = list.map(([v, text]) => `<button type="button" data-n="${v}">${text}</button>`).join("");
+  };
+  const press = (box, n) => box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.n === n)));
+
+  /** With two players, three cards are set aside face up, and they come before your own. */
+  const aside = () => game.players === 2 && game.faceUp.length < 3 && !skipped && game.mine < 0;
+
   function drawSetup() {
-    const n = game.names.length;
-    $("count").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.n === n)));
-    $("players").innerHTML = game.names.map((text, p) => (p ? `<input type="text" data-p="${p}" value="${esc(text)}" placeholder="Player ${p + 1}" aria-label="Name of player ${p + 1}" maxlength="12" autocomplete="off" />` : "")).join("");
-    chips($("first"), game.names.map((_, p) => ({ value: p, text: who(p), on: p === game.first })));
-    const used = (c) => game.faceUp.filter((x) => x === c).length;
-    $("face-up-box").hidden = n !== 2;
-    $("face-up-count").textContent = `(${game.faceUp.length} of 3)`;
-    $("face-up-clear").hidden = !game.faceUp.length;
-    chips($("face-up"), inDeck().map((c) => cardChip(c, {
-      on: used(c) > 0, off: game.faceUp.length > 2 || used(c) + (game.mine === c) >= game.deck[c],
-      ...(used(c) > 1 ? { text: `${value(c)} ${name(c)} ×${used(c)}` } : {}),
-    })));
-    chips($("mine"), inDeck().map((c) => cardChip(c, { on: c === game.mine, off: used(c) >= game.deck[c] })));
-    const wrong = D.problem(game);
+    const on = !ready();
+    $("setup").hidden = $("deal").hidden = !on;
+    if (!on) return;
+    seatButtons($("count"), [2, 3, 4, 5, 6].map((n) => [n, n]));
+    press($("count"), game.players);
+    seatButtons($("first"), seats().map((p) => [p, who(p)]));
+    press($("first"), game.first);
+    $("seats").hidden = game.players === 2;
+    const used = (c) => game.faceUp.filter((x) => x === c).length, up = aside();
+    $("deal-label").textContent = up ? `Card ${game.faceUp.length + 1} of 3 set aside face up` : "Your card";
+    chips($("cards"), inDeck().map((c) => cardChip(c, { on: !up && c === game.mine, off: used(c) >= game.deck[c] })));
+    $("aside").hidden = game.players > 2;
+    $("aside-text").textContent = game.faceUp.length ? `Set aside: ${game.faceUp.map(name).join(", ")}.` : up ? "Playing without them?" : "None set aside.";
+    $("skip").hidden = !up;
+    // Until your card is in, the heading says what to do.
+    const wrong = D.problem({ ...game, mine: 0 });
     $("problem").textContent = wrong;
     $("problem").hidden = !wrong;
-    $("start").disabled = !!wrong;
-    $("start").textContent = game.log.length ? "Back to the round" : "Start";
   }
 
-  $("count").innerHTML = [2, 3, 4, 5, 6].map((n) => `<button type="button" data-n="${n}">${n}</button>`).join("");
+  // The log is about who sat where, so it can't carry over.
   $("count").addEventListener("click", (e) => {
     const b = e.target.closest("[data-n]"), n = b && +b.dataset.n;
-    if (!n || n === game.names.length) return;
-    // The log is about who sat where, so it can't carry over.
-    change({ ...game, names: Array.from({ length: n }, (_, p) => game.names[p] || ""), log: [] });
+    if (n && n !== game.players) { skipped = false; change({ ...game, players: n, log: [] }); }
   });
-
-  /** Do this once nothing is being pressed. Tapping something else is what ends typing a name, and a redraw in the middle of that tap would lose it. */
-  let pressing = false;
-  document.addEventListener("pointerdown", () => { pressing = true; }, true);
-  for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => { pressing = false; }, true);
-  function afterTap(job) {
-    if (!pressing) return void setTimeout(job);
-    const done = new AbortController();
-    for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => { done.abort(); setTimeout(job); }, { signal: done.signal });
-  }
-
-  $("players").addEventListener("change", (e) => {
-    const p = +e.target.dataset.p, names = game.names.slice();
-    names[p] = e.target.value.trim();
-    // A name changes nothing else, so an unfinished turn stays.
-    history.push(game);
-    game = D.normalize({ ...game, names });
-    save();
-    $("undo").disabled = false;
-    afterTap(() => {
-      chips($("first"), game.names.map((_, q) => ({ value: q, text: who(q), on: q === game.first })));
-      drawNotebook();
-      drawResults();
-    });
+  $("first").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-n]");
+    if (b && +b.dataset.n !== game.first) change({ ...game, first: +b.dataset.n, log: [] });
   });
-
-  onChip($("first"), (p) => { if (p !== game.first) change({ ...game, first: p, log: [] }); });
-  onChip($("face-up"), (c) => change({ ...game, faceUp: [...game.faceUp, c], log: [] }));
-  $("face-up-clear").addEventListener("click", () => {
-    change({ ...game, faceUp: [], log: [] });
-    $("face-up").querySelector('[tabindex="0"]').focus();
+  $("skip").addEventListener("click", () => {
+    skipped = true;
+    drawSetup();
+    $("cards").querySelector('[tabindex="0"]').focus({ preventScroll: true });
   });
-  onChip($("mine"), (c) => { if (c !== game.mine) change({ ...game, mine: c, log: [] }); });
-
-  $("start").addEventListener("click", () => {
-    $("setup").open = $("deck-box").open = false;
-    placeSetup(false);
+  // Your card is the last thing to put in, so the round starts with it.
+  onChip($("cards"), (c) => {
+    if (aside()) return change({ ...game, faceUp: [...game.faceUp, c], log: [] });
+    if (c !== game.mine) change({ ...game, mine: c, log: [] });
+    if (!ready()) return;
+    $("deck-box").open = false;
+    $("turn").scrollIntoView({ block: "nearest" });
     focusQuestion();
   });
 
@@ -235,7 +222,9 @@
 
   function drawNotebook() {
     $("notebook").hidden = $("play-box").hidden = !ready();
-    if (!ready()) { $("latest").textContent = ""; $("log-box").hidden = true; return; }
+    $("new").hidden = !ready();
+    $("deck-box").hidden = false;
+    if (!ready()) { $("log-box").hidden = true; return; }
     const { S, error } = now;
     const done = S.over || error >= 0;
     $("turn").classList.toggle("is-over", done);
@@ -258,7 +247,6 @@
     });
     $("log-count").textContent = game.log.length ? `(${game.log.length})` : "";
     const names = turnOrder(), by = (i) => (names[i] === undefined ? "?" : who(names[i])), end = game.log.length - 1;
-    $("latest").textContent = end < 0 ? "" : `Last logged: ${by(end)}, ${entryText(game.log[end], names[end])}.`;
     $("log-box").hidden = end < 0;
     if (error >= 0) $("log-box").open = true;
     $("log").innerHTML = game.log.map((e, i) => `<li class="${i === error ? "is-bad" : ""}"><b>${esc(by(i))}</b>: ${esc(entryText(e, names[i]))}</li>`).reverse().join("");
@@ -344,23 +332,23 @@
     const good = ready() && now.error < 0;
     $("results").hidden = !good;
     $("advice").hidden = true;
-    if (!ready()) return say(D.problem(game));
+    if (!ready()) return;
     if (now.error >= 0) return say(now.error === game.log.length - 1 ? "The last turn can't be true along with the ones before it. Undo it and check them."
       : `Turn ${now.error + 1} can't be true with this deck and the turns before it. Change the deck back, or undo.`, "is-error");
     const { S } = now, drawn = S.turn === 0 && !S.over && draft.draw !== undefined ? D.look(S, draft.draw) : S, odds = D.odds(drawn);
-    const others = game.names.map((_, p) => p).filter((p) => p && S.alive[p]);
+    const others = seats().filter((p) => p && S.alive[p]);
 
     if (S.over) {
       const left = S.alive.filter(Boolean).length;
-      say(left > 1 ? "The pile has run out. Everyone still in shows their card, and the highest wins. Tap New round to play again."
-        : S.alive[0] ? "You're the last one in, so you win the round! Tap New round to play again." : `${who(S.alive.indexOf(true))} wins the round. Tap New round to play again.`, S.alive[0] && left === 1 ? "is-done" : "is-quiet");
-    } else if (!S.alive[0]) say("You're out of this round. You can keep logging, or start a new one.");
-    else if (S.turn) say(`You have the ${name(S.mine)}. Log ${who(S.turn)}'s turn, then tap the card you draw to see what to play.`);
-    else if (draft.draw === undefined) say(`You have the ${name(S.mine)}. Tap the card you drew to see what to play.`);
+      say(left > 1 ? "The pile has run out. Everyone still in shows their card, and the highest wins."
+        : S.alive[0] ? "You're the last one in, so you win the round!" : `${who(S.alive.indexOf(true))} wins the round.`, S.alive[0] && left === 1 ? "is-done" : "is-quiet");
+    } else if (!S.alive[0]) say("You're out of this round. Keep logging, or start a new one.");
+    else if (S.turn) say(`You have the ${name(S.mine)}.`);
+    else if (draft.draw === undefined) say(`You have the ${name(S.mine)}.`);
     else if (D.forced(S.mine, draft.draw)) say("You have to play the Countess.", "is-done");
     else {
       const fresh = advised === adviseOn();
-      say(fresh && plays.length ? `Best play: ${playText(plays[0]).title}.` : "Thinking…", fresh ? "is-done" : "is-quiet");
+      say(fresh && plays.length ? `Best play: ${playText(plays[0]).title}.` : "Thinking…", fresh ? "ps-sr-only" : "is-quiet");
       if (fresh) {
         $("advice").hidden = !plays.length;
         const list = allPlays ? plays : plays.slice(0, TOP_PLAYS);
@@ -376,7 +364,7 @@
     // Cards you haven't seen, wherever they are. The ones you put at the bottom of the pile yourself, you have.
     const left = game.deck.map((n, c) => n - S.seen[c] - (S.mine === c) - (S.turn === 0 && draft.draw === c) - drawn.pile.filter((x) => x === c).length);
     const best = others.map((p) => CARDS.filter((c) => c !== D.GUARD).reduce((a, b) => (odds[p][b] >= odds[p][a] - 1e-9 ? b : a)));
-    $("odds").innerHTML = `<thead><tr><td></td>${others.map((p) => `<th scope="col"><abbr title="${esc(who(p))}">${esc(short(p))}</abbr></th>`).join("")}<th scope="col" class="left">Unseen</th></tr></thead><tbody>` +
+    $("odds").innerHTML = `<thead><tr><td></td>${others.map((p) => `<th scope="col">${who(p)}</th>`).join("")}<th scope="col" class="left">Unseen</th></tr></thead><tbody>` +
       inDeck().map((c) => `<tr class="${left[c] <= 0 ? "is-out" : ""}"><th scope="row"><span class="value">${value(c)}</span> ${name(c)}</th>` + others.map((p, k) => {
         const x = odds[p][c];
         if (x > 0.9995) return '<td class="yes"><span aria-hidden="true">✓</span><span class="ps-sr-only">certain</span></td>';
@@ -384,7 +372,7 @@
         return `<td class="${best[k] === c ? "is-best" : ""}">${percent(x)}</td>`;
       }).join("") + `<td class="left">${left[c]} of ${game.deck[c]}</td></tr>`).join("") + "</tbody>";
     const size = drawn.pile.length;
-    $("table-hint").textContent = `The numbers are chances in 100, and the bold one is the best Guard guess. ✓ is certain and a dot is ruled out. ${size === 1 ? "1 card is" : `${size} cards are`} left in the pile.`;
+    $("pile").textContent = `${size} left in the pile`;
   }
 
   /** Work out what to play, once the page has shown the tap. */
@@ -421,24 +409,27 @@
     drawSetup();
     drawNotebook();
     drawResults();
-    if (ready() && !$("setup").open && !$("deck-box").open) placeSetup(false);
+    $("tools").hidden = !ready() && !history.canUndo();
+    place();
     $("undo").disabled = !history.canUndo();
   }
 
   /* ---------- where things go ---------- */
 
-  // On a wide screen, what to play is at the top of the second column, over the table. On a
-  // phone it comes right after the questions.
+  // The deck comes before your card until the round starts, then goes last, out of the way.
+  // On a wide screen, what to play is over the table and the log is under the questions. On
+  // a phone what to play comes right after the questions, and the log after the table.
   const wide = window.matchMedia("(min-width: 960px)");
-  const placeAdvice = () => (wide.matches ? $("results").before($("play-box")) : $("notebook").after($("play-box")));
-  wide.addEventListener("change", placeAdvice);
-  placeAdvice();
-
-  /** The deck and the players come first until the round starts, then go under the log, out of the way. */
-  function placeSetup(first) {
-    if (first) $("notebook").before($("deck-box"), $("setup"));
-    else $("log-box").after($("deck-box"), $("setup"));
+  function place() {
+    const at = document.activeElement;
+    const put = (id, after) => { if ($(after).nextElementSibling !== $(id)) $(after).after($(id)); };
+    if (wide.matches) { if ($("results").previousElementSibling !== $("play-box")) $("results").before($("play-box")); }
+    else put("play-box", "notebook");
+    put("log-box", wide.matches ? "tools" : "results");
+    put("deck-box", ready() ? "log-box" : "setup");
+    if (at !== document.activeElement) at.focus({ preventScroll: true });
   }
+  wide.addEventListener("change", place);
 
   /* ---------- everything else ---------- */
 
@@ -447,28 +438,26 @@
     game = D.normalize(history.undo());
     draft = {};
     update();
-    if (!ready()) { $("setup").open = true; placeSetup(true); }
-    else if (game.log.length) { $("setup").open = $("deck-box").open = false; placeSetup(false); }
-    if ($("undo").disabled) $("new").focus();
+    if ($("undo").disabled && !$("new").hidden) $("new").focus();
   });
   $("new").addEventListener("click", () => {
-    change({ ...game, mine: -1, faceUp: [], log: [] });
-    $("setup").open = true;
-    placeSetup(true);
+    // Whoever won goes first, if the log says who.
+    const { S, error } = now, first = S.over && error < 0 && S.alive.filter(Boolean).length === 1 ? S.alive.indexOf(true) : game.first;
+    skipped = false;
+    change({ ...game, first, mine: -1, faceUp: [], log: [] });
     $("setup").scrollIntoView({ block: "nearest" });
+    $("cards").querySelector('[tabindex="0"]').focus({ preventScroll: true });
   });
   $("example").addEventListener("click", () => {
     // With your own deck, if it has the cards for it.
     const example = D.example(), own = { ...example, edition: game.edition, deck: game.deck };
     change(D.problem(own) || D.replay(own).error >= 0 ? example : own);
-    $("setup").open = $("deck-box").open = false;
-    placeSetup(false);
+    $("deck-box").open = false;
+    focusQuestion();
   });
 
   // There's room for the log beside the table on a wide screen; on a phone it stays folded.
   $("log-box").open = wide.matches;
-  $("setup").open = !ready();
-  placeSetup(!ready());
   update();
   window.LoveLetterApp = { get game() { return game; }, get now() { return now; }, get plays() { return plays; }, get draft() { return draft; }, set: change, log: setDraft };
 })();

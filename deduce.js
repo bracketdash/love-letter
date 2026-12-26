@@ -3,7 +3,8 @@
  * Cards are numbered 0 to 9, lowest to highest: Spy, Guard, Priest, Baron, Handmaid, Prince,
  * Chancellor, King, Countess, Princess. Player 0 is you, and the rest sit in turn order.
  *
- * A game is { names, edition, deck, first, faceUp, mine, log }:
+ * A game is { players, edition, deck, first, faceUp, mine, log }:
+ *   players how many are playing, you included
  *   deck    how many of each card are being used
  *   first   who goes first
  *   faceUp  cards set aside face up before the round (three, with two players)
@@ -58,28 +59,28 @@
   const count = (list, c) => list.reduce((n, x) => n + (x === c), 0);
 
   /** What's wrong with this setup, in words, or "" if a round can start. */
-  function problem({ names, deck, faceUp, mine }) {
-    const spare = sum(deck) - 1 - faceUp.length - names.length;
-    if (spare < 1) return `That deck is too small. With ${names.length} players it needs at least ${names.length + 2 + faceUp.length} cards.`;
-    if (mine < 0) return "Tap the card you were dealt to start.";
+  function problem({ players, deck, faceUp, mine }) {
+    const spare = sum(deck) - 1 - faceUp.length - players;
+    if (spare < 1) return `That deck is too small. With ${players} players it needs at least ${players + 2 + faceUp.length} cards.`;
+    if (mine < 0) return "Tap the card you were dealt.";
     return "";
   }
 
   /** A saved game from an older or broken copy: keep what makes sense. */
   function normalize(game) {
     const g = game && typeof game === "object" ? game : {};
-    const names = (Array.isArray(g.names) ? g.names : []).slice(0, 6).map((n) => (typeof n === "string" ? n.slice(0, 12) : ""));
-    while (names.length < 2) names.push("");
-    names[0] = "";
+    // Older saves had a list of names.
+    const many = Array.isArray(g.names) ? g.names.length : g.players;
+    const players = Number.isInteger(many) ? Math.min(6, Math.max(2, many)) : 2;
     const edition = g.edition === "classic" ? "classic" : "new";
     const ok = Array.isArray(g.deck) && g.deck.length === KINDS && g.deck.every((n) => Number.isInteger(n) && n >= 0 && n <= MOST);
     const deck = (ok ? g.deck : EDITIONS[edition].deck).slice();
     const faceUp = [];
-    if (names.length === 2 && Array.isArray(g.faceUp)) for (const c of g.faceUp) if (isCard(c) && faceUp.length < 3 && count(faceUp, c) < deck[c]) faceUp.push(c);
+    if (players === 2 && Array.isArray(g.faceUp)) for (const c of g.faceUp) if (isCard(c) && faceUp.length < 3 && count(faceUp, c) < deck[c]) faceUp.push(c);
     const mine = isCard(g.mine) && deck[g.mine] > count(faceUp, g.mine) ? g.mine : -1;
-    const first = Number.isInteger(g.first) && g.first >= 0 && g.first < names.length ? g.first : 0;
+    const first = Number.isInteger(g.first) && g.first >= 0 && g.first < players ? g.first : 0;
     const log = mine >= 0 && Array.isArray(g.log) ? g.log.filter((e) => e && typeof e === "object" && isCard(e.card)).map((e) => ({ ...e })) : [];
-    return { names, edition, deck, first, faceUp, mine, log };
+    return { players, edition, deck, first, faceUp, mine, log };
   }
 
   /* ---------- the chances ----------
@@ -88,11 +89,12 @@
 
   /** The round before anyone has played. */
   function deal(game) {
-    const others = game.names.length - 1;
+    const others = game.players - 1;
+    const everyone = Array(game.players).fill(false);
     const S = {
-      n: game.names.length, deck: game.deck, alive: game.names.map(() => true), safe: game.names.map(() => false),
+      n: game.players, deck: game.deck, alive: everyone.map(() => true), safe: everyone.slice(),
       turn: game.first, mine: game.mine, held: [], seen: game.faceUp.reduce((s, c) => (s[c]++, s), Array(KINDS).fill(0)),
-      pile: Array(Math.max(0, sum(game.deck) - 1 - game.faceUp.length - game.names.length)).fill(-1), // top first; -1 is a card you don't know
+      pile: Array(Math.max(0, sum(game.deck) - 1 - game.faceUp.length - game.players)).fill(-1), // top first; -1 is a card you don't know
       p: new Float64Array(KINDS ** others), over: false,
     };
     const left = unseen(S);
@@ -405,7 +407,7 @@
 
   /** Play the whole log: { S, error }, where `error` is the first turn that can't be true, or -1. */
   function replay(game, cache = null) {
-    const setup = JSON.stringify([game.deck, game.names.length, game.first, game.faceUp, game.mine]);
+    const setup = JSON.stringify([game.deck, game.players, game.first, game.faceUp, game.mine]);
     // Only the turns that changed since last time are worked out again.
     const steps = cache && cache.setup === setup ? cache.steps : [];
     let S = steps.length ? steps[0].S : deal(game);
@@ -623,7 +625,7 @@
   /** A round a few turns in, to show how it works. */
   function example() {
     return normalize({
-      names: ["", "Ann", "Ben", "Cara"], edition: "new", deck: EDITIONS.new.deck, first: 1, faceUp: [], mine: BARON, log: [
+      players: 4, edition: "new", deck: EDITIONS.new.deck, first: 1, faceUp: [], mine: BARON, log: [
         { card: PRIEST, target: 2 },
         { card: GUARD, target: 3, guess: PRINCE, right: 0 },
         { card: HANDMAID },

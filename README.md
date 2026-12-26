@@ -3,13 +3,13 @@
 A card counter for Love Letter: log each turn in a tap or two, and it works out the odds for everyone's hand, the best Guard guess and which of your two cards to play. It works with any deck, so you can leave the Spies out.
 
 1. Go here: https://bracketdash.github.io/love-letter/
-2. Open **Deck** if yours isn't the usual 21 cards. Untick a card to leave it out, or change how many there are. The classic 16-card deck is one tap. Your deck is remembered from round to round.
-3. Under **Players and your card**, choose how many are playing (two to six), add names if you like (in the order they play, starting after you), pick who goes first and tap the card you were dealt. With two players, tap the cards set aside face up too. Tap **Start**.
+2. Choose how many are playing (two to six) and who goes first. The others are P2, P3 and so on, in the order they play after you.
+3. Open **Deck** if yours isn't the usual 21 cards. Untick a card to leave it out, or change how many there are. The classic 16-card deck is one tap. Your deck is remembered from round to round. Then tap the card you were dealt, and the round starts. With two players, tap the three cards set aside face up first, or **Skip** them.
 4. On someone else's turn, tap the card they played. It asks only what that card needs: a Handmaid is one tap, and a Guard is who, the guess and whether it was right.
 5. On your turn, tap the card you drew. **What to play** lists your choices, best first. Tap one to use it, or pick a card yourself.
 6. **Who has what** shows the chances for each hand, how many of each card you haven't seen, and how many are left in the pile. The bold number is the best Guard guess for that player.
 
-Everything logged is under **Turns so far**, folded away on a phone. When a turn can't be true, it says so, and **Undo** takes back any change. **New round** keeps your deck and players. The round is saved in your browser. The **example round** link shows one a few turns in.
+Everything logged is under **Turns so far**, folded away on a phone, and the deck is there too if you need to fix it mid-round. When a turn can't be true, it says so, and **Undo** takes back any change. **New round** keeps your deck and players, and lets the winner go first if the log says who won. The round is saved in your browser. The **example round** link, there before a round starts, shows one a few turns in.
 
 ## How it works
 

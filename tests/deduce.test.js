@@ -6,7 +6,7 @@ const { check, eq, section, done } = require("./check.js").suite();
 const { SPY, GUARD, PRIEST, BARON, HANDMAID, PRINCE, CHANCELLOR, KING, COUNTESS, PRINCESS } = D;
 
 const FUZZ = Number(process.env.FUZZ) || 1500;
-const game = (more) => D.normalize({ names: ["", "", ""], mine: GUARD, ...more });
+const game = (more) => D.normalize({ players: 3, mine: GUARD, ...more });
 const near = (a, b, by = 1e-9) => Math.abs(a - b) <= by;
 const run = (more) => { const r = D.replay(game(more)); return { ...r, odds: D.odds(r.S) }; };
 const on = (q) => q.options.filter((o) => !o.off).map((o) => o.value);
@@ -15,7 +15,7 @@ const noSpies = D.EDITIONS.new.deck.map((n, c) => (c === SPY ? 0 : n));
 /** A made-up round played to the end: the game as you'd have logged it, and the world after each turn. */
 function made(rng, { n = 2 + Math.floor(rng() * 4), deck = D.EDITIONS.new.deck, pick = D.atRandom } = {}) {
   const first = Math.floor(rng() * n), W = D.newWorld(deck, n, first, rng, n === 2 ? 3 : 0);
-  const g = D.normalize({ names: Array(n).fill(""), deck, first, faceUp: W.faceUp, mine: W.hands[0] });
+  const g = D.normalize({ players: n, deck, first, faceUp: W.faceUp, mine: W.hands[0] });
   const hands = [W.hands.slice()];
   while (!W.over) {
     const d = W.pile.shift();
@@ -91,7 +91,7 @@ section("The questions", () => {
   eq("and it wears off on their next turn", after.safe, [false, false, true]);
   eq("the Countess has to be played with a King", on(D.ask(D.deal(game({ mine: COUNTESS })), { draw: KING })), [COUNTESS]);
   check("and a turn that breaks that can't happen", D.take(D.deal(game({ mine: COUNTESS })), { draw: KING, card: KING, target: 1, seen: GUARD }) === null);
-  const two = D.deal(D.normalize({ names: ["", ""], mine: GUARD, first: 1, faceUp: [SPY, SPY, GUARD] }));
+  const two = D.deal(D.normalize({ players: 2, mine: GUARD, first: 1, faceUp: [SPY, SPY, GUARD] }));
   eq("with two players the target goes without saying", D.fill(two, { card: GUARD }).entry.target, 0);
   eq("a card that's all gone can't be played", D.ask(two, {}).options[SPY].off, true);
 });
@@ -100,10 +100,12 @@ section("Logs that can't be true", () => {
   eq("the turn that doesn't fit is found", run({ first: 1, log: [{ card: GUARD, target: 2, guess: KING, right: 1 }, { draw: PRIEST, card: PRIEST, target: 1, seen: GUARD }, { card: KING, target: 0, seen: SPY }] }).error, 2);
   eq("so is one that isn't finished", run({ first: 1, log: [{ card: GUARD, target: 2 }] }).error, 0);
   eq("so is nonsense", run({ first: 1, log: [{ card: GUARD, target: 9, guess: 44, right: 7 }] }).error, 0);
-  for (const junk of [null, 4, {}, { names: 5, deck: [1], log: [null, 3, { card: 99 }], mine: 50, first: -2 }]) {
+  for (const junk of [null, 4, {}, { players: "x", deck: [1], log: [null, 3, { card: 99 }], mine: 50, first: -2 }]) {
     const g = D.normalize(junk);
-    check(`${JSON.stringify(junk)} is a fresh game`, g.names.length === 2 && g.mine === -1 && !g.log.length && g.deck.length === 10);
+    check(`${JSON.stringify(junk)} is a fresh game`, g.players === 2 && g.mine === -1 && !g.log.length && g.deck.length === 10);
   }
+  eq("a save with names keeps the number of players", D.normalize({ names: ["", "Ann", "", "Cara"] }).players, 4);
+  eq("two to six players", [1, 9].map((players) => D.normalize({ players }).players), [2, 6]);
   const ex = D.example();
   eq("the example adds up", [D.replay(ex).error, D.replay(ex).S.turn], [-1, 0]);
   const cache = {};
@@ -189,7 +191,7 @@ section("The advice", () => {
   for (let i = 0; i < rounds; i++) {
     for (const follow of [true, false]) {
       const r = seeded(`round ${i}`), W = D.newWorld(noSpies, 3, i % 3, r);
-      const g = D.normalize({ names: ["", "", ""], deck: noSpies, first: i % 3, mine: W.hands[0] }), cache = {};
+      const g = D.normalize({ players: 3, deck: noSpies, first: i % 3, mine: W.hands[0] }), cache = {};
       while (!W.over && W.alive[0]) {
         const d = W.pile.shift();
         let choice = D.sensibly(W, d, r);
